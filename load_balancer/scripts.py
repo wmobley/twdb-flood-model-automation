@@ -7,7 +7,7 @@ from importlib import resources
 
 
 def read_script(name: str) -> str:
-    return resources.files("rubric_review").joinpath("powershell", name).read_text(encoding="utf-8")
+    return resources.files("load_balancer").joinpath("powershell", name).read_text(encoding="utf-8")
 
 
 def check_arg(value: str | int) -> str:

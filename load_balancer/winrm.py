@@ -5,10 +5,20 @@ from __future__ import annotations
 import getpass
 import re
 from pathlib import Path, PureWindowsPath
+from typing import Callable, TypeVar
 
 from .scripts import check_arg, parse_json, read_script
 
 REMOTE_DIR = "rubric-review"  # relative to the remote user's home
+T = TypeVar("T")
+
+
+def _is_transport_error(exc: BaseException) -> bool:
+    try:
+        from pypsrp.exceptions import WinRMTransportError
+    except ImportError:  # pypsrp not installed: nothing to retry
+        return False
+    return isinstance(exc, WinRMTransportError)
 
 
 def load_env(path: str | Path) -> dict[str, str]:
@@ -38,20 +48,35 @@ class WinRMSession:
         self._client = None
 
     def connect(self) -> "WinRMSession":
-        from pypsrp.client import Client  # imported late: only needed for this mode
-
         if self._password is None:
             self._password = getpass.getpass(f"{self.username}@{self.host} password: ")
-        self._client = Client(self.host, username=self.username, password=self._password, ssl=self.ssl,
-                              port=self.port, auth=self.auth, cert_validation=False,
-                              connection_timeout=30, operation_timeout=60, read_timeout=120)
+        self._client = self._new_client()
         self._client.execute_ps("$env:COMPUTERNAME")  # fails here, once, if the login is refused
         return self
+
+    def _new_client(self):
+        from pypsrp.client import Client  # imported late: only needed for this mode
+
+        return Client(self.host, username=self.username, password=self._password, ssl=self.ssl,
+                      port=self.port, auth=self.auth, cert_validation=False,
+                      connection_timeout=30, operation_timeout=60, read_timeout=120)
+
+    def _retrying(self, action: Callable[[], T]) -> T:
+        """Run ``action``; on a transport error (e.g. HTTP 400 on a connection that sat idle through a VPN) replace the
+        connection once and run it again. Only reached after ``connect`` succeeded, so the credentials are known good
+        and the fresh login cannot be the one that locks the account."""
+        try:
+            return action()
+        except Exception as exc:  # noqa: BLE001 - only transport errors are retried
+            if not _is_transport_error(exc) or self._client is None:
+                raise
+            self._client = self._new_client()
+            return action()
 
     def _ps(self, script: str) -> str:
         if self._client is None:
             raise RuntimeError("Not connected")
-        output, streams, had_errors = self._client.execute_ps(script)
+        output, streams, had_errors = self._retrying(lambda: self._client.execute_ps(script))
         if had_errors:
             detail = "; ".join(str(e) for e in streams.error)[:600]
             raise RuntimeError(f"Remote PowerShell error: {detail}")
@@ -70,7 +95,7 @@ class WinRMSession:
         """Copy a file into the remote ``rubric-review`` folder; returns the home-relative Windows path."""
         home = self._ps("$HOME").strip()
         self._ps(f"New-Item -ItemType Directory -Force -Path (Join-Path $HOME '{REMOTE_DIR}') | Out-Null")
-        self._client.copy(str(local), str(PureWindowsPath(home) / REMOTE_DIR / remote_name))
+        self._retrying(lambda: self._client.copy(str(local), str(PureWindowsPath(home) / REMOTE_DIR / remote_name)))
         return f"{REMOTE_DIR}\\{remote_name}"
 
     def close(self) -> None:

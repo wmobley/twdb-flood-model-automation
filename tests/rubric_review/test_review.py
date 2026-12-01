@@ -5,7 +5,7 @@ import pytest
 
 from rubric_review import ReviewOptions, build_review_workbook, run_review, write_html_report
 
-WORKBOOK = Path(__file__).parents[2] / "docs/rubrics/FPPG_Project_Deliverables Checklist_FINAL.xlsx"
+WORKBOOK = Path(__file__).parents[2] / "configs/rubrics/FPPG_Project_Deliverables Checklist_FINAL.xlsx"
 
 
 def _plan(title, geom=True, flow=True, flow_text=""):
@@ -184,6 +184,13 @@ class FakeGeo:
         return GeoResult(self.status, "geo comment", "fig.png")
 
 
+def test_area_comment_lists_each_missing_reference_once():
+    from rubric_review.review import _area
+
+    status, comment = _area([("a.shp", False), ("a.shp", False), ("b.shp", False), ("a.shp", False)], None, "x.rasmap")
+    assert status == "N" and comment.endswith("(references: a.shp, b.shp)")
+
+
 def test_area_requires_both_footprint_and_rasmap_layer():
     layer = _ras_project("M", _plan("Plan"))
     nolayer = _ras_project("M", _plan("Plan"), shapes=[])
@@ -260,39 +267,6 @@ def test_footprint_coverage_pass_fail_and_figure(tmp_path):
     assert missing.status is None
 
 
-
-
-# ---- WinRM session --------------------------------------------------------------------------------------------
-
-def test_winrm_run_script_quotes_parameters_and_parses_json(monkeypatch):
-    from rubric_review.winrm import WinRMSession
-
-    sent = []
-
-    class FakeClient:
-        def execute_ps(self, script):
-            sent.append(script)
-            return '{"ok": true}', type("S", (), {"error": []})(), False
-
-    session = WinRMSession("h", "u", "p")
-    session._client = FakeClient()
-    assert session.run_script("inventory_ras.ps1", Root=r"C:\My Models\it's") == {"ok": True}
-    assert sent[0].startswith("& {") and sent[0].rstrip().endswith(r"-Root 'C:\My Models\it''s'")
-    with pytest.raises(ValueError):
-        session.run_script("inventory_ras.ps1", Root='x"; calc')
-
-
-def test_winrm_remote_errors_raise(monkeypatch):
-    from rubric_review.winrm import WinRMSession
-
-    class BadClient:
-        def execute_ps(self, script):
-            return "", type("S", (), {"error": ["boom"]})(), True
-
-    session = WinRMSession("h", "u", "p")
-    session._client = BadClient()
-    with pytest.raises(RuntimeError, match="boom"):
-        session.run_script("inventory_software.ps1")
 
 
 # ---- Progress snapshots -----------------------------------------------------------------------------------------

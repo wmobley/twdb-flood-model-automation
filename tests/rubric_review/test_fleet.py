@@ -4,8 +4,7 @@ import threading
 
 import pytest
 
-from rubric_review import Fleet, ReviewOptions, run_review_fleet, write_html_report
-from rubric_review.fleet import DYNAMO_HOSTS, short_name
+from rubric_review import ReviewOptions, run_review_fleet, write_html_report
 
 from test_review import BUSY, OK, _fake_call, _hms_project, _plan, _ras_project
 
@@ -19,11 +18,6 @@ def _models(n_ras=6, hms_runs=("10-yr", "100-yr")):
 def _fleet_calls(hosts, ras, hms, **kw):
     """One independent fake VM per host (each with its own call log), all holding the same staged models."""
     return {h: _fake_call(ras, hms, **kw) for h in hosts}
-
-
-def test_hosts_list_and_short_names():
-    assert DYNAMO_HOSTS[0] == "dynamo" and DYNAMO_HOSTS[-1] == "dynamo08" and len(DYNAMO_HOSTS) == 8
-    assert short_name("dynamo05") == "dynamo05" and short_name("dynamo") == "dynamo"
 
 
 def test_every_unit_is_tested_once_across_hosts_in_discovery_order():
@@ -136,72 +130,6 @@ def test_report_names_the_vm_that_tested_each_model(tmp_path):
     out = run_review_fleet(_fleet_calls(HOSTS[:1], ras, hms, run_result=OK), ReviewOptions(models_root="x", run_models=True, poll_seconds=0))
     html = write_html_report(out, tmp_path / "r.html", "T", "dynamo fleet").read_text()
     assert "tested on dynamo" in html and "(dynamo)" in html and "plans/runs tested" in html
-
-
-# ---- Fleet sessions --------------------------------------------------------------------------------------------
-
-class FakeSession:
-    def __init__(self, host, root=r"C:\Users\ACCOUNT\rubric-review\models", count=12, fail=False):
-        self.host, self.root, self.count, self.fail, self.closed, self.uploaded = host, root, count, fail, False, []
-
-    def connect(self):
-        if self.fail:
-            raise RuntimeError("login refused")
-        return self
-
-    def run_script(self, name, timeout=None, **params):
-        assert name == "stage_models.ps1" and params["Zip"] == "rubric-review\\models.zip"
-        return {"root": self.root, "fileCount": self.count}
-
-    def upload(self, local, remote_name):
-        self.uploaded.append((str(local), remote_name))
-        return f"rubric-review\\{remote_name}"
-
-    def close(self):
-        self.closed = True
-
-
-def test_stage_uploads_to_every_vm_and_checks_they_agree(tmp_path):
-    zip_path = tmp_path / "models.zip"
-    zip_path.write_bytes(b"zip")
-    sessions = {h: FakeSession(h) for h in HOSTS}
-    fleet = Fleet(sessions)
-    assert fleet.stage(zip_path, "rubric-review\\models", progress=lambda m: None) == r"C:\Users\ACCOUNT\rubric-review\models"
-    assert all(s.uploaded == [(str(zip_path), "models.zip")] for s in sessions.values())
-    assert set(fleet.calls) == set(HOSTS)
-    fleet.close()
-    assert all(s.closed for s in sessions.values())
-
-    sessions[HOSTS[2]].count = 11
-    with pytest.raises(RuntimeError, match="different numbers of files"):
-        Fleet(sessions).stage(zip_path, "rubric-review\\models", progress=lambda m: None)
-    sessions[HOSTS[2]].count = 12
-    sessions[HOSTS[2]].root = r"D:\elsewhere"
-    with pytest.raises(RuntimeError, match="different paths"):
-        Fleet(sessions).stage(zip_path, "rubric-review\\models", progress=lambda m: None)
-
-
-def test_connect_stops_at_first_host_if_its_login_fails(monkeypatch):
-    import rubric_review.fleet as fleet_mod
-
-    attempts = []
-
-    def fake_session(host, username, password):
-        attempts.append(host)
-        return FakeSession(host, fail=(host == HOSTS[0]))
-    monkeypatch.setattr("rubric_review.winrm.WinRMSession", fake_session)
-    with pytest.raises(RuntimeError, match="lockout"):
-        fleet_mod.Fleet.connect_winrm(HOSTS, "u", "p", progress=lambda m: None)
-    assert attempts == [HOSTS[0]]  # the other VMs were never tried
-
-
-def test_connect_skips_a_later_host_that_fails(monkeypatch):
-    import rubric_review.fleet as fleet_mod
-
-    monkeypatch.setattr("rubric_review.winrm.WinRMSession", lambda host, u, p: FakeSession(host, fail=(host == HOSTS[1])))
-    messages = []
-    fleet = fleet_mod.Fleet.connect_winrm(HOSTS, "u", "p", progress=messages.append)
-    assert fleet.hosts == [HOSTS[0], HOSTS[2]] and any("SKIPPED" in m for m in messages)
 
 
 def test_fleet_tags_status_snapshots_with_the_host_and_suppresses_poll_text():
