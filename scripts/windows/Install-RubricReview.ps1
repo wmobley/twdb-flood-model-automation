@@ -127,8 +127,11 @@ cd /d "%USERPROFILE%\twdb-review"
 
 function Set-ReadOnlyForUsers([string]$Directory) {
     # Administrators and SYSTEM keep full control; users can read and run, not change the shared install.
+    # The explicit, inheritable ACL goes on the root only; everything below is reset to inherit it. (Applying the
+    # (OI)(CI) grant recursively with /T strips files to an empty DACL, which locks out everyone.)
     Invoke-Native 'icacls.exe' @($Directory, '/inheritance:r', '/grant:r', '*S-1-5-32-544:(OI)(CI)F', '*S-1-5-18:(OI)(CI)F',
-        '*S-1-5-32-545:(OI)(CI)RX', '/T', '/C', '/Q')
+        '*S-1-5-32-545:(OI)(CI)RX', '/Q')
+    Invoke-Native 'icacls.exe' @((Join-Path $Directory '*'), '/reset', '/T', '/C', '/Q')
 }
 
 if ($MyInvocation.InvocationName -ne '.') {
@@ -144,7 +147,10 @@ if ($MyInvocation.InvocationName -ne '.') {
         $launcher = Write-Launcher $envDir $repo
         Set-ReadOnlyForUsers $Root
         $python = Join-Path $envDir 'python.exe'
-        $versions = (& $python -c "import sys, load_balancer, rubric_review, jupyterlab, geopandas; print(sys.version.split()[0], jupyterlab.__version__, geopandas.__version__)").Trim()
+        $ErrorActionPreference = 'Continue'   # Python import warnings on stderr must not end the install here
+        $versions = ((& $python -c "import sys, load_balancer, rubric_review, jupyterlab, geopandas; print(sys.version.split()[0], jupyterlab.__version__, geopandas.__version__)" 2>$null) -join ' ').Trim()
+        if ($LASTEXITCODE -ne 0 -or -not $versions) { throw "The environment does not import the review packages (exit $LASTEXITCODE)" }
+        $ErrorActionPreference = 'Stop'
         $stamp = [ordered]@{installedAt = [DateTime]::UtcNow.ToString('o'); commit = $commit; ref = $Ref; root = $Root
             python = $python; launcher = $launcher; versions = $versions}
         $stamp | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Root 'install.json') -Encoding UTF8
