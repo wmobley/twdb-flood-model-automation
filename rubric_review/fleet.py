@@ -1,28 +1,21 @@
 """Spread one rubric review across several DYNAMO VMs.
 
-The submission is staged at the same path on every VM; the plans/runs it contains are put in a queue and each VM
-takes the next one as soon as it is free, so a review that takes hours on one VM finishes in roughly that time
-divided by the number of VMs. Findings are merged back into a single ``ReviewOutcome`` in discovery order.
+The submission is staged at the same path on every VM (``load_balancer.Fleet.stage``); the plans/runs it contains are put
+in a queue and each VM takes the next one as soon as it is free, so a review that takes hours on one VM finishes in roughly
+that time divided by the number of VMs. Findings are merged back into a single ``ReviewOutcome`` in discovery order.
 """
 
 from __future__ import annotations
 
 import queue
 import threading
-import time
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
-from pathlib import Path
-from typing import Any, Callable
+from typing import Any
+
+from load_balancer.fleet import short_name
 
 from .review import (Call, Discovery, ModelFinding, ReviewOptions, ReviewOutcome, ReviewStopped, RunStatus, WorkUnit,
                      discover, environment_summary, evaluate_unit, pick_installs)
-
-DYNAMO_HOSTS = ["dynamo.tacc.utexas.edu"] + [f"dynamo{n:02d}.tacc.utexas.edu" for n in range(2, 9)]
-
-
-def short_name(host: str) -> str:
-    return host.split(".")[0]
 
 
 @dataclass
@@ -30,73 +23,6 @@ class _Job:
     index: int
     work: WorkUnit
     attempts: int = 0
-
-
-class Fleet:
-    """A set of connected VM sessions (anything with ``run_script``, ``upload`` and ``close``), keyed by host name."""
-
-    def __init__(self, sessions: dict[str, Any]):
-        if not sessions:
-            raise ValueError("Fleet needs at least one connected session")
-        self.sessions = dict(sessions)
-
-    @classmethod
-    def connect_winrm(cls, hosts: list[str], username: str, password: str | None,
-                      progress: Callable[[str], None] = print) -> "Fleet":
-        """Log in to each host **in turn** with one attempt each.
-
-        The first host must succeed before any other is tried: a wrong password tried on eight VMs is eight
-        failed logins on the same domain account, which locks it. Later hosts that fail are skipped, not retried.
-        """
-        from .winrm import WinRMSession
-
-        sessions: dict[str, Any] = {}
-        for host in hosts:
-            try:
-                sessions[host] = WinRMSession(host, username, password).connect()
-                progress(f"[{short_name(host)}] connected")
-            except Exception as exc:  # noqa: BLE001 - we report and move on; never retry a login
-                if not sessions:
-                    raise RuntimeError(f"Login to {host} failed; not trying the other hosts (account lockout protection): {exc}") from exc
-                progress(f"[{short_name(host)}] SKIPPED, could not connect: {str(exc)[:200]}")
-        return cls(sessions)
-
-    @property
-    def hosts(self) -> list[str]:
-        return list(self.sessions)
-
-    @property
-    def calls(self) -> dict[str, Call]:
-        return {host: session.run_script for host, session in self.sessions.items()}
-
-    def stage(self, local_zip: str | Path, dest: str, progress: Callable[[str], None] = print) -> str:
-        """Upload the zip to every VM at once and extract it; returns the (identical) models root on the VMs."""
-        local_zip = Path(local_zip)
-
-        def one(host: str) -> dict:
-            session = self.sessions[host]
-            progress(f"[{short_name(host)}] uploading {local_zip.name} ({local_zip.stat().st_size / 1e6:.0f} MB)")
-            started = time.monotonic()
-            zip_on_vm = session.upload(local_zip, "models.zip")
-            progress(f"[{short_name(host)}] upload done in {time.monotonic() - started:.0f}s; extracting")
-            staged = session.run_script("stage_models.ps1", timeout=1800, Zip=zip_on_vm, Dest=dest)
-            progress(f"[{short_name(host)}] extracted {staged['fileCount']} files to {staged['root']}")
-            return staged
-
-        with ThreadPoolExecutor(max_workers=len(self.sessions)) as pool:
-            results = dict(zip(self.hosts, pool.map(one, self.hosts)))
-        roots = {r["root"] for r in results.values()}
-        counts = {r["fileCount"] for r in results.values()}
-        if len(roots) != 1:
-            raise RuntimeError(f"The models were extracted to different paths on different VMs: {sorted(roots)}")
-        if len(counts) != 1:
-            raise RuntimeError(f"The VMs extracted different numbers of files: " + ", ".join(
-                f"{short_name(h)}={r['fileCount']}" for h, r in results.items()))
-        return roots.pop()
-
-    def close(self) -> None:
-        for session in self.sessions.values():
-            session.close()
 
 
 def run_review_fleet(calls: dict[str, Call], opts: ReviewOptions, geo: Any = None) -> ReviewOutcome:

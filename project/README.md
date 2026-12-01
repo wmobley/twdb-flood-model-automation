@@ -3,6 +3,7 @@
 This directory is the lightweight project-management and archive area for the contract.
 
 - `plan.md` is the current roadmap and contract-task map.
+- `contract/` holds the TWDB interagency contract (No. 2601793064) locally; the PDFs are git-ignored and only `metadata.yaml` is committed.
 - `meetings/` stores agendas, notes, and action items.
 - `decisions/` stores dated approvals and design decisions.
 - `presentations/` stores approved presentation sources and metadata.

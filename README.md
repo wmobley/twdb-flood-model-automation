@@ -7,13 +7,16 @@ The repository has four primary technical areas:
 - `models/` contains model packages used for development and testing.
 - `notebooks/` contains Jupyter notebooks for review and analysis.
 - `deconstructed-notebooks/` contains processing steps that are being explored or made reusable.
-- `load_balancer/` contains code that coordinates model runs.
+- `load_balancer/` contains code that coordinates model runs: run configuration, DYNAMO VM sessions (WinRM, SSH, local), the PowerShell compute scripts, and the VM pool.
+- `rubric_review/` applies the TWDB modeling review checklist to every plan and run in a submission, spreading the work across the pool.
+
+Run scratch goes to `run-outputs/` (git-ignored); accepted results go to `project/deliverables/<task>/` with a metadata file.
 
 Project records live under `project/`. The project plan, meeting records, decisions, presentations, deliverables, and archived records are kept there with lightweight metadata. Living technical guidance lives under `docs/`.
 
 ## Current status
 
-This repository contains the initial scaffold. It does not yet provision TACC infrastructure, execute HEC-RAS or HEC-HMS, register components with DYNAMO, or publish a remote GitHub repository.
+The rubric-review notebook stages a model submission on the eight DYNAMO Windows VMs over WinRM, runs every HEC-RAS plan and HEC-HMS run through the checklist tests, and writes a report and a filled checklist workbook. The repository does not yet provision TACC infrastructure, register components with DYNAMO, or expose the load balancer as a service; see [docs/design/2026-11-04-hecras-compute-architecture.md](docs/design/2026-11-04-hecras-compute-architecture.md) for that target.
 
 ## Development setup
 

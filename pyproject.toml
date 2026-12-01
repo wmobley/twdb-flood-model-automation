@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "twdb-flood-model-automation"
 version = "0.1.0"
-description = "Scaffold for TWDB flood-model automation, load balancing, and notebook workflows"
+description = "TWDB flood-model automation: DYNAMO VM load balancing and HEC-RAS/HEC-HMS review notebooks"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "BSD-3-Clause" }
@@ -33,7 +33,7 @@ rubric-geo = [
 packages = ["load_balancer", "rubric_review"]
 
 [tool.setuptools.package-data]
-rubric_review = ["powershell/*.ps1"]
+load_balancer = ["powershell/*.ps1"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
