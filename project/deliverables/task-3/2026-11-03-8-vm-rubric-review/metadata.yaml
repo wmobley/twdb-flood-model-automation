@@ -1,0 +1,15 @@
+title: "FPPG Project Deliverables Checklist, modeling review of the TWDB test models on 8 DYNAMO VMs"
+contract_tasks:
+  - 3
+date: 2026-11-03
+status: draft
+owner: "Will Mobley"
+reviewers: []
+access: project-review
+files:
+  - path: "report.html"
+    description: "Themed HTML report: hydrologic and hydraulic sections, event matrix, one card per plan with the VM that tested it."
+  - path: "FPPG_Project_Deliverables Checklist_FINAL_REVIEWED.xlsx"
+    description: "The TWDB checklist template with one block per model found and the TWDB PM Draft Review columns filled in."
+source: "notebooks/rubric-fppg-deliverables-review.ipynb run in winrm mode over dynamo and dynamo02-08 against the SwissAlpine_2D submission (14 HEC-RAS 6.6 plans, about 25 minutes of compute). The per-poll logs/ are kept locally and git-ignored."
+notes: "The two test models were shared privately by TWDB; the report names them but contains no model files."

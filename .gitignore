@@ -17,9 +17,9 @@ htmlcov/
 .ipynb_checkpoints/
 *.jupyter_cache/
 
-# Model outputs and operational logs
-outputs/
+# Model outputs and operational logs (run-outputs/ is the one scratch area for runs)
 run-outputs/
+tmp/
 logs/
 *.log
 *.hdf
@@ -38,3 +38,16 @@ models/**/*.rar
 *.p12
 secrets/
 local-config/
+
+# Restricted project records and raw source footage: kept locally, only metadata pointers are committed
+project/contract/*.pdf
+project/contract/*.docx
+project/deliverables/**/source/
+*.mov
+# RDP quick start: video and PDF failed the 2026-11-04 secrets review (shared account name on screen); do not commit until re-cut and re-reviewed
+project/deliverables/task-1/dynamo-rdp-quick-start/*.mp4
+project/deliverables/task-1/dynamo-rdp-quick-start/*.pdf
+
+# Editor and shell droppings
+~$*
+StartupProfileData-NonInteractive

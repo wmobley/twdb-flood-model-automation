@@ -1,0 +1,20 @@
+title: "Interagency Cooperation Contract between the Texas Water Development Board and The University of Texas at Austin"
+contract_number: "2601793064"
+receiving_agency: "Texas Water Development Board (TWDB)"
+performing_agency: "The University of Texas at Austin, Office of Sponsored Projects"
+term: "2026-10-01 to 2028-01-31"
+maximum_amount_usd: 84976.32
+status: executed
+contract_tasks:
+  - 1
+  - 2
+  - 3
+owner: "Will Mobley"
+access: project-review
+files:
+  - path: "2026-09-11-twdb-contract-2601793064.pdf"
+    description: "Contract as first received, 2026-09-11."
+  - path: "2026-09-17-twdb-contract-2601793064-update.pdf"
+    description: "Updated contract body received 2026-09-17; 5 pages (Sections I-V, Exhibits referenced)."
+source: "Email attachments saved to ~/Downloads; original filenames Contract_2601793064_UT Austin_FloodModelProcess*.pdf"
+notes: "Exhibit A (Statement of Work), B (budgets), C (deliverables) and D (reimbursement) define the three contract tasks mapped in ../plan.md. The PDFs are git-ignored (see .gitignore) and kept only in local clones; this metadata file is the committed pointer."

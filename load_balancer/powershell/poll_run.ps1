@@ -43,11 +43,22 @@ $text = if ($msgFile) { Get-Content -LiteralPath $msgFile.FullName -Raw -ErrorAc
 if (-not $text) { $text = '' }
 $lines = @(($text -split "`r?`n") | Where-Object { $_.Trim() })
 
+# HEC-RAS writes geometry and mesh failures to <project>.pNN.data_errors.txt, exits 0 and never creates computeMsgs.txt;
+# every line of a data_errors file written since the start is an error.
+$dataErrors = @()
+if ($Kind -eq 'ras') {
+    foreach ($f in @($files | Where-Object { $_.Name -match '\.data_errors\.txt$' })) {
+        $dataErrors += @((Get-Content -LiteralPath $f.FullName -ErrorAction SilentlyContinue) | Where-Object { $_.Trim() } |
+            ForEach-Object { $f.Name + ': ' + $_.Trim() })
+    }
+}
+if ($dataErrors.Count -gt 0) { $text = (($text, ($dataErrors -join "`n")) | Where-Object { $_ }) -join "`n" }
+
 $errors = @()
 $planHdf = $false
 $dss = 0
 if (-not $running) {
-    $errors = @($lines | Where-Object { $_ -match '(?i)\b(error|errors|exception|failed|traceback|abort\w*)\b' } | Select-Object -First 25)
+    $errors = @(@($dataErrors) + @($lines | Where-Object { $_ -match '(?i)\b(error|errors|exception|failed|traceback|abort\w*)\b' }) | Select-Object -First 25)
     if ($Plan) { $planHdf = [bool]($files | Where-Object { $_.Name -eq ((Split-Path -Leaf $Plan) + '.hdf') }) }
     $dss = @($files | Where-Object { $_.Extension -eq '.dss' }).Count
     Remove-Item -LiteralPath $RunDir -Recurse -Force -ErrorAction SilentlyContinue
