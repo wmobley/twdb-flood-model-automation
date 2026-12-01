@@ -253,7 +253,7 @@ def _area(shapes: list[tuple[str, bool]], wanted: str | None, where: str) -> tup
         need = ""
     if present:
         return "Y", f"Shapefile{need} referenced by {where} and present: {', '.join(sorted(set(present)))}"
-    listed = ", ".join(ref for ref, _ in shapes) or "none"
+    listed = ", ".join(dict.fromkeys(ref for ref, _ in shapes)) or "none"  # each reference once, in rasmap order
     return "N", f"No shapefile{need} that exists is referenced by {where} (references: {listed})"
 
 

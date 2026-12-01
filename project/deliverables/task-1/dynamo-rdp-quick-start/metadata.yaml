@@ -1,0 +1,22 @@
+title: "DYNAMO VMs: Windows Remote Desktop quick start"
+contract_tasks:
+  - 1
+date: 2026-11-04
+status: draft
+owner: "Will Mobley"
+reviewers: []
+access: project-review
+files:
+  - path: "dynamo-windows-rdp-quick-start.pdf"
+    description: "One-page quick start: open Remote Desktop Connection, enter the assigned hostname, sign in, disconnect safely."
+  - path: "dynamo-windows-rdp-quick-start.mp4"
+    description: "Revised 21-second captioned walkthrough (the final cut); the script planned 75-90 seconds with narration, which this cut does not have."
+  - path: "dynamo-rdp-recording-script.md"
+    description: "Shot list and narration the video follows."
+  - path: "build_quick_start_pdf.py"
+    description: "Regenerates the PDF (needs reportlab)."
+  - path: "secrets-review-2026-11-04.md"
+    description: "Frame-by-frame secrets review of the video, PDF, and script; lists what must change before release."
+source: "source/ holds the raw screen recording and the first cut; git-ignored because of size and because they are working footage."
+secrets_review: "secrets-review-2026-11-04.md: NOT cleared. Shared account name PRODUCTION\\dynamo visible in video and PDF; masked password length visible; unlicensed-credential-provider banner on the login screen."
+notes: "The .mp4 and .pdf are git-ignored until they pass a secrets re-review (see .gitignore). Username format confirmed by users 2026-12-01: <account>@production.tacc.utexas.edu (PDF updated). Before release: fix the secrets-review items, confirm MFA behavior with the DYNAMO administrator, then re-review the new cut."
