@@ -42,6 +42,9 @@ function Write-Step([string]$Message) { Write-Host ("[{0:HH:mm:ss}] {1}" -f (Get
 function Invoke-Native {
     param([string]$FilePath, [string[]]$Arguments)
     Write-Step ("> {0} {1}" -f (Split-Path -Leaf $FilePath), ($Arguments -join ' '))
+    # Native tools (conda, git) write warnings and progress to stderr. Under 'Stop', Windows PowerShell 5.1 turns
+    # each stderr line into a terminating error, so judge them by exit code only.
+    $ErrorActionPreference = 'Continue'
     & $FilePath @Arguments 2>&1 | ForEach-Object { Write-Host "    $_" }
     if ($LASTEXITCODE -ne 0) { throw "$(Split-Path -Leaf $FilePath) exited $LASTEXITCODE" }
 }
