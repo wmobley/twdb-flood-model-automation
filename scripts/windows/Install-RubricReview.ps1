@@ -26,11 +26,16 @@ param(
     [string]$RepoUrl = 'https://github.com/wmobley/twdb-flood-model-automation.git',
     [string]$Ref = 'main',
     [string]$Bundle = '',        # optional git bundle that contains -Ref
-    [string]$WorkstationScript = (Join-Path $PSScriptRoot 'Install-ModelingWorkstation.ps1'),
-    [string]$ManifestPath = (Join-Path $PSScriptRoot '../../configs/windows/modeling-workstation.json')
+    [string]$WorkstationScript = '',   # default: Install-ModelingWorkstation.ps1 next to this script
+    [string]$ManifestPath = ''         # default: ../../configs/windows/modeling-workstation.json from this script
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+# $PSScriptRoot can be empty in parameter defaults under Windows PowerShell 5.1 (seen when launched from a
+# Win32_Process-created process), so the script's folder is resolved here instead.
+$here = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Definition }
+if (-not $WorkstationScript) { $WorkstationScript = Join-Path $here 'Install-ModelingWorkstation.ps1' }
+if (-not $ManifestPath) { $ManifestPath = Join-Path $here '..\..\configs\windows\modeling-workstation.json' }
 
 function Write-Step([string]$Message) { Write-Host ("[{0:HH:mm:ss}] {1}" -f (Get-Date), $Message) }
 
@@ -52,7 +57,8 @@ function Install-Miniforge([string]$Directory) {
     if (Test-Path -LiteralPath (Join-Path $Directory 'python.exe')) { Write-Step "Miniforge already at $Directory; kept"; return }
     if (Test-Path -LiteralPath $Directory) { throw "$Directory exists but has no python.exe; remove it or choose another -Root." }
     $manifest = $ManifestPath; $cache = Join-Path $Root 'cache'   # read before dot-sourcing: it declares the same names
-    . $WorkstationScript   # reuse the reviewed catalog reader and the verified download
+    . $WorkstationScript -ManifestPath $manifest   # reuse the reviewed catalog reader and verified download; passing
+                                                   # -ManifestPath keeps its $PSScriptRoot default from being evaluated
     $package = (Read-WorkstationManifest $manifest).packages | Where-Object product -EQ 'Miniforge' | Select-Object -First 1
     if (-not $package) { throw 'No Miniforge entry in the workstation catalog.' }
     $artifact = Get-PackageArtifact $package $cache
