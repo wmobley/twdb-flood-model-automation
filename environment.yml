@@ -1,0 +1,25 @@
+# Conda environment for running the rubric review notebook, on a DYNAMO VM or any workstation.
+# scripts/windows/Install-RubricReview.ps1 builds it machine-wide on the VMs and then installs this repo into it with
+# `pip install --no-deps -e .`. Elsewhere: conda env create -f environment.yml && pip install --no-deps -e .
+name: twdb-review
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip
+  - git
+  - pyyaml>=6.0
+  # rubric extra
+  - openpyxl>=3.1
+  - paramiko>=3.4
+  - pypsrp>=0.8
+  - nbformat>=5.9
+  # rubric-geo extra (footprint check and depth maps)
+  - geopandas>=1.0
+  - h5py>=3.10
+  - matplotlib>=3.8
+  # notebook runtime
+  - jupyterlab>=4.2
+  - ipykernel>=6.29
+  - nbconvert>=7.16
+  - pytest>=8.0
