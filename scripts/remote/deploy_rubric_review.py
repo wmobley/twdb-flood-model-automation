@@ -28,6 +28,7 @@ sys.path.insert(0, str(REPO))
 from load_balancer import DYNAMO_HOSTS, Fleet, load_env, short_name  # noqa: E402
 
 DEPLOY_DIR = r"rubric-review\deploy"  # under the remote user's home
+MAX_POLL_MISSES = 10  # consecutive failed status checks (e.g. read timeouts on a busy VM) before giving up
 FILES = ["scripts/windows/Install-RubricReview.ps1", "scripts/windows/Install-ModelingWorkstation.ps1",
          "configs/windows/modeling-workstation.json"]
 
@@ -100,10 +101,18 @@ def _install(session, host: str, args: argparse.Namespace, say) -> dict:
             session.upload(args.bundle, DEPLOY_DIR.split("\\", 1)[1] + "\\" + bundle)
         pid = session._ps(START.format(deploy=DEPLOY_DIR, ref=args.ref, bundle=bundle)).strip()
         say(f"[{name}] install started (process {pid})")
-        seen = 0
+        seen, misses = 0, 0
         while True:
             time.sleep(args.poll)
-            state = json.loads(session._ps(POLL.format(deploy=DEPLOY_DIR)))
+            try:
+                state = json.loads(session._ps(POLL.format(deploy=DEPLOY_DIR)))
+                misses = 0
+            except Exception as exc:  # noqa: BLE001 - the poll is read-only and the install runs on regardless
+                misses += 1
+                if misses >= MAX_POLL_MISSES:
+                    raise
+                say(f"[{name}] status check failed ({misses} of {MAX_POLL_MISSES}), install continues: {str(exc)[:120]}")
+                continue
             lines = [line for line in state["log"].splitlines() if line.strip()]
             for line in lines[seen:]:
                 if line.startswith("[") or "error" in line.lower():
