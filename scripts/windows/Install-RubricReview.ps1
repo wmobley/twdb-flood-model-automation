@@ -102,6 +102,11 @@ function Update-Environment([string]$Conda, [string]$Directory, [string]$Repo) {
         Invoke-Native $Conda @('env', 'create', '--quiet', '-p', $Directory, '-f', $spec)
     }
     Invoke-Native (Join-Path $Directory 'python.exe') @('-m', 'pip', 'install', '--quiet', '--no-deps', '--no-build-isolation', '-e', $Repo)
+    # The notebook's metadata names this kernel; registering it inside the environment makes it resolve for every user.
+    $kernel = (Get-Content -LiteralPath (Join-Path $Repo 'notebooks\rubric-fppg-deliverables-review.ipynb') -Raw |
+        ConvertFrom-Json).metadata.kernelspec
+    Invoke-Native (Join-Path $Directory 'python.exe') @('-m', 'ipykernel', 'install', '--sys-prefix', '--name', $kernel.name,
+        '--display-name', $kernel.display_name)
 }
 
 function Write-Launcher([string]$Environment, [string]$Repo) {
