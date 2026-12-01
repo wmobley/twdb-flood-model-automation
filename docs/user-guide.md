@@ -13,6 +13,39 @@
 
 Do not commit credentials or restricted model archives. Record the approved external source in project metadata when a file cannot be stored in GitHub.
 
+## Running the rubric review on a DYNAMO VM
+
+Every DYNAMO VM has the review notebook installed for all users. You need your own VM account, signed in through
+Remote Desktop with two-factor login, as in the Windows RDP quick start under `project/deliverables/task-1/`.
+
+1. Download the model submission zip from SharePoint inside your Remote Desktop session, for example into `Downloads`.
+2. Double-click **TWDB Rubric Review** on the desktop. JupyterLab opens your own copy of the notebook from
+   `%USERPROFILE%\twdb-review`.
+3. In section 1, set `LOCAL_MODELS_ZIP` to your zip, for example `Path.home() / "Downloads/<submission>.zip"`.
+   Set `EXPECTED_EVENTS` to the Scope of Work events, or leave it empty to review the events by hand.
+   `MODE` is already `"local"`.
+4. Run all cells. The models are extracted to `%USERPROFILE%\rubric-review\models-<date>` and every HEC-RAS plan and
+   HEC-HMS run is computed one after another. A large 2D plan can take 10 to 25 minutes.
+5. Open the report and checklist workbook from `%USERPROFILE%\twdb-review\run-outputs\rubric-review\<date>-<vm>\`.
+
+While a review is computing you can close the Remote Desktop window: disconnecting keeps it running. Signing out
+stops it. One review per VM at a time is best, since plans compete for the same CPU.
+
+Your notebook copy is made the first time you open the shortcut and is not replaced afterwards. To pick up a newer
+version, rename or delete `%USERPROFILE%\twdb-review\rubric-fppg-deliverables-review.ipynb` and open the shortcut again.
+
+### Installing or updating it on the VMs (administrators)
+
+`scripts/windows/Install-RubricReview.ps1` installs Miniforge for all users from the pinned workstation catalog, a
+read-only clone of this repository, and the `environment.yml` environment under `C:\ProgramData\twdb-review`, then adds
+the desktop shortcut. Rerunning it updates the repository and the environment. From your own machine, over WinRM and
+the VPN:
+
+```bash
+python scripts/remote/deploy_rubric_review.py --hosts dynamo04   # one VM first
+python scripts/remote/deploy_rubric_review.py                    # all eight
+```
+
 ## Moving models and outputs through Tapis Files
 
 Instead of uploading a zip to every VM through the remote session, each VM can download it from Tapis Files (system `ls6`) and upload its outputs back:
