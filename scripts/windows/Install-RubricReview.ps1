@@ -12,6 +12,8 @@ Run as Administrator. Everything goes under -Root (default C:\ProgramData\twdb-r
 
 Users get read and execute on -Root, nothing more. The launcher copies the notebook into
 %USERPROFILE%\twdb-review\ and starts JupyterLab there, so each user's runs and outputs stay in their own profile.
+It also creates %USERPROFILE%\twdb-review\models\, the inbox the notebook takes the submission zip from. When the
+installed notebook changes, the user's copy is renamed to rubric-fppg-deliverables-review.previous.ipynb.
 Re-running updates the repository to -Ref and the environment to the current environment.yml; an existing Miniforge
 is kept. Per-user Miniforge installs elsewhere on the machine are not touched.
 .EXAMPLE
@@ -115,10 +117,22 @@ function Write-Launcher([string]$Environment, [string]$Repo) {
 @echo off
 rem Opens the rubric review notebook in JupyterLab from your own folder, %USERPROFILE%\twdb-review.
 set "TWDB_REPO=$Repo"
-set "TWDB_OUTPUT_ROOT=%USERPROFILE%\twdb-review\run-outputs"
-if not exist "%USERPROFILE%\twdb-review" mkdir "%USERPROFILE%\twdb-review"
-if not exist "%USERPROFILE%\twdb-review\rubric-fppg-deliverables-review.ipynb" copy "$Repo\notebooks\rubric-fppg-deliverables-review.ipynb" "%USERPROFILE%\twdb-review\" >nul
-cd /d "%USERPROFILE%\twdb-review"
+set "WORK=%USERPROFILE%\twdb-review"
+set "TWDB_OUTPUT_ROOT=%WORK%\run-outputs"
+rem Drop the submission zip here; the notebook uses the single zip it finds when LOCAL_MODELS_ZIP is None.
+set "TWDB_MODELS_INBOX=%WORK%\models"
+if not exist "%TWDB_MODELS_INBOX%" mkdir "%TWDB_MODELS_INBOX%"
+rem When the installed notebook changes, the user's copy is kept as .previous.ipynb and the new one takes its place.
+set "NB=rubric-fppg-deliverables-review"
+set "SHIPPED=$Repo\notebooks\%NB%.ipynb"
+fc /b "%SHIPPED%" "%WORK%\.%NB%.shipped.ipynb" >nul 2>&1
+if errorlevel 1 (
+    if exist "%WORK%\%NB%.ipynb" move /y "%WORK%\%NB%.ipynb" "%WORK%\%NB%.previous.ipynb" >nul
+    copy /y "%SHIPPED%" "%WORK%\%NB%.ipynb" >nul
+    copy /y "%SHIPPED%" "%WORK%\.%NB%.shipped.ipynb" >nul
+)
+if not exist "%WORK%\%NB%.ipynb" copy /y "%SHIPPED%" "%WORK%\%NB%.ipynb" >nul
+cd /d "%WORK%"
 "$Environment\Scripts\jupyter-lab.exe" --notebook-dir="%USERPROFILE%\twdb-review" rubric-fppg-deliverables-review.ipynb
 "@ | Set-Content -LiteralPath $launcher -Encoding ASCII
     $shell = New-Object -ComObject WScript.Shell
