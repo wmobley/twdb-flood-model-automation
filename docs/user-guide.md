@@ -18,7 +18,8 @@ Do not commit credentials or restricted model archives. Record the approved exte
 Every DYNAMO VM has the review notebook installed for all users. You need your own VM account, signed in through
 Remote Desktop with two-factor login, as in the Windows RDP quick start under `project/deliverables/task-1/`.
 
-1. Double-click **TWDB Rubric Review** on the desktop. JupyterLab opens your own copy of the notebook from
+1. Double-click **TWDB Rubric Review** on the desktop: the blue checklist icon, placed in the top-right corner each
+   time you sign in. JupyterLab opens your own copy of the notebook from
    `%USERPROFILE%\twdb-review`, and the launcher creates the folder `%USERPROFILE%\twdb-review\models`.
 2. Inside your Remote Desktop session, download the model submission zip from SharePoint into
    `%USERPROFILE%\twdb-review\models`, or copy it there from your own computer. Keep only one zip in that folder.
