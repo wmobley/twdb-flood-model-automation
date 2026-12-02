@@ -8,7 +8,8 @@ Run as Administrator. Everything goes under -Root (default C:\ProgramData\twdb-r
                 configs/windows/modeling-workstation.json, downloaded and SHA256-checked by Install-ModelingWorkstation.ps1.
   repo\         Clone of the repository at -Ref, installed into the environment with pip -e.
   env\          Conda environment from repo\environment.yml.
-  Start-RubricReview.cmd and a "TWDB Rubric Review" shortcut on the Public Desktop.
+  Start-RubricReview.cmd and a "TWDB Rubric Review" shortcut on the Public Desktop, with its own icon. A hidden step
+                at every sign-in (HKLM Run value TWDBRubricReviewIcon) moves the shortcut to the top-right corner.
 
 Users get read and execute on -Root, nothing more. The launcher copies the notebook into
 %USERPROFILE%\twdb-review\ and starts JupyterLab there, so each user's runs and outputs stay in their own profile.
@@ -140,8 +141,19 @@ cd /d "%WORK%"
     $link.TargetPath = $launcher
     $link.WorkingDirectory = $Root
     $link.Description = 'Run the FPPG checklist review notebook (opens JupyterLab in your own twdb-review folder)'
+    $link.IconLocation = (Join-Path $Repo 'scripts\windows\rubric-review.ico') + ',0'
     $link.Save()
     return $launcher
+}
+
+function Register-IconPosition([string]$Repo) {
+    # Each user's desktop keeps its own icon positions, so the shortcut is placed from inside every user's session:
+    # a hidden run at each sign-in moves it to the top-right corner (logged to %LOCALAPPDATA%\twdb-review).
+    # To stop it: Remove-ItemProperty HKLM:\Software\Microsoft\Windows\CurrentVersion\Run -Name TWDBRubricReviewIcon
+    $script = Join-Path $Repo 'scripts\windows\Set-RubricReviewIconPosition.ps1'
+    Set-ItemProperty -LiteralPath 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'TWDBRubricReviewIcon' -Value (
+        'powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $script + '"')
+    Write-Step 'Registered the sign-in step that places the desktop shortcut top right'
 }
 
 function Set-ReadOnlyForUsers([string]$Directory) {
@@ -164,6 +176,7 @@ if ($MyInvocation.InvocationName -ne '.') {
         Write-Step "Repository at $commit"
         Update-Environment $conda $envDir $repo
         $launcher = Write-Launcher $envDir $repo
+        Register-IconPosition $repo
         Set-ReadOnlyForUsers $Root
         $python = Join-Path $envDir 'python.exe'
         $ErrorActionPreference = 'Continue'   # Python import warnings on stderr must not end the install here
