@@ -2,17 +2,23 @@
 
 Repository scaffold for the TWDB Flood Model Process program.
 
-The repository has four primary technical areas:
+## Layout
 
-- `models/` contains model packages used for development and testing.
-- `notebooks/` contains Jupyter notebooks for review and analysis.
-- `deconstructed-notebooks/` contains processing steps that are being explored or made reusable.
-- `load_balancer/` contains code that coordinates model runs: run configuration, DYNAMO VM sessions (WinRM, SSH, local), the PowerShell compute scripts, and the VM pool.
-- `rubric_review/` applies the TWDB modeling review checklist to every plan and run in a submission, spreading the work across the pool.
-
-Run scratch goes to `run-outputs/` (git-ignored); accepted results go to `project/deliverables/<task>/` with a metadata file.
-
-Project records live under `project/`. The project plan, meeting records, decisions, presentations, deliverables, and archived records are kept there with lightweight metadata. Living technical guidance lives under `docs/`.
+| Entry | Kind | What it holds |
+|---|---|---|
+| `src/load_balancer/` | code | Coordinates model runs on the DYNAMO VMs: run configuration, VM sessions (WinRM, SSH, local), the PowerShell compute scripts the sessions upload, the VM pool, and Tapis Files transfer. |
+| `src/rubric_review/` | code | Applies the TWDB modeling review checklist to every plan and run in a submission, sharing the work across the pool; writes the report and the filled checklist workbook. |
+| `notebooks/` | code | The reviewer-facing rubric review notebook. |
+| `deconstructed-notebooks/` | code | Processing steps being made reusable (flood depth maps). |
+| `scripts/` | code | Operator-side deploy scripts (`remote/`) and the installers that run on the VMs (`windows/`). |
+| `tests/` | code | pytest suites for both packages and a Pester suite for the workstation installer. |
+| `configs/` | inputs | Example run configuration, the TWDB checklist workbooks the review reads, and the Windows software catalog. |
+| `models/` | inputs | Model packages for development and testing. Archives are git-ignored; only READMEs are committed. |
+| `docs/` | docs | Architecture, user guide, workstation setup, and dated design documents under `docs/design/`. |
+| `project/` | records | Plan, contract pointer, decisions, meetings, presentations, deliverables, and archive, each with metadata. |
+| `run-outputs/` | scratch | Every run's outputs and logs. Git-ignored; accepted results are copied to `project/deliverables/<task>/`. |
+| `pyproject.toml`, `environment.yml` | setup | The package definition with its extras, and the conda environment the VM installer builds. |
+| `.cache/` | scratch | Regenerable tool state (editable-install metadata, pytest cache). Git-ignored apart from its placeholder. |
 
 ## Current status
 

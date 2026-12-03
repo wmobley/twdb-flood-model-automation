@@ -3,8 +3,8 @@
 ## Finding the main pieces
 
 - Start with `models/` for model inputs (private submissions stay out of the repo).
-- Use `load_balancer/` for VM sessions, the PowerShell compute scripts, and the fleet pool.
-- Use `rubric_review/` for the checklist tests, the work queue, and the report and workbook writers.
+- Use `src/load_balancer/` for VM sessions, the PowerShell compute scripts, and the fleet pool.
+- Use `src/rubric_review/` for the checklist tests, the work queue, and the report and workbook writers.
 - Use `notebooks/` for reviewer-facing analysis; `notebooks/rubric-fppg-deliverables-review.ipynb` runs the checklist over the DYNAMO VMs.
 - Use `deconstructed-notebooks/` to inspect or document one processing step.
 - Use `configs/` for run configuration, the Windows software catalog, and the TWDB checklist templates (`configs/rubrics/`).

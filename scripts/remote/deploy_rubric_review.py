@@ -23,7 +23,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO))
+sys.path.insert(0, str(REPO / "src"))  # use the checkout when the package is not pip-installed
 
 from load_balancer import DYNAMO_HOSTS, Fleet, load_env, short_name  # noqa: E402
 
