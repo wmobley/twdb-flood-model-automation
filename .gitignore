@@ -2,11 +2,16 @@
 .wolf/
 .claude/
 CLAUDE.md
+.codex/
+AGENTS.md
 .venv/
 __pycache__/
 *.py[cod]
 *.egg-info/
-.pytest_cache/
+# Regenerable tool state (editable-install egg-info, pytest cache) is redirected here by pyproject.toml;
+# only the placeholder that lets a fresh clone install is tracked.
+.cache/*
+!.cache/.gitkeep
 .coverage
 htmlcov/
 .env

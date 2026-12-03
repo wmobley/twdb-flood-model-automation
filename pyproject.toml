@@ -30,10 +30,17 @@ rubric-geo = [
 ]
 
 [tool.setuptools]
+package-dir = { "" = "src" }
 packages = ["load_balancer", "rubric_review"]
 
 [tool.setuptools.package-data]
 load_balancer = ["powershell/*.ps1"]
 
+# Editable installs write the egg-info metadata folder here instead of the repo root.
+# The folder must exist before the install runs, so .cache/.gitkeep is committed.
+[tool.distutils.egg_info]
+egg_base = ".cache"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+cache_dir = ".cache/pytest"
