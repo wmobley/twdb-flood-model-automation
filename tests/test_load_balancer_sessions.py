@@ -2,14 +2,21 @@
 
 import pytest
 
-from load_balancer import DYNAMO_HOSTS, Fleet, short_name
+from load_balancer import Fleet, dynamo_hosts, short_name
 
 HOSTS = ["dynamo", "dynamo02", "dynamo03"]
 
 
-def test_hosts_list_and_short_names():
-    assert DYNAMO_HOSTS[0] == "dynamo" and DYNAMO_HOSTS[-1] == "dynamo08" and len(DYNAMO_HOSTS) == 8
-    assert short_name("dynamo05") == "dynamo05" and short_name("dynamo") == "dynamo"
+def test_hosts_list_comes_from_env_and_short_names(monkeypatch):
+    monkeypatch.delenv("DYNAMO_HOSTS", raising=False)
+    assert dynamo_hosts({"dynamo_hosts": "vm1.example.org, vm2.example.org vm3.example.org"}) == [
+        "vm1.example.org", "vm2.example.org", "vm3.example.org"]
+    assert dynamo_hosts({}, required=False) == []
+    with pytest.raises(ValueError, match="DYNAMO_HOSTS"):
+        dynamo_hosts({})
+    monkeypatch.setenv("DYNAMO_HOSTS", "vm4.example.org")
+    assert dynamo_hosts({}) == ["vm4.example.org"]  # the process environment when .env has no entry
+    assert short_name("dynamo05.example.org") == "dynamo05" and short_name("dynamo") == "dynamo"
 
 
 # ---- WinRM session --------------------------------------------------------------------------------------------

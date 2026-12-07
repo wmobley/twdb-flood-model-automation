@@ -4,10 +4,10 @@ Reads ``username`` and ``password`` from ``.env`` (the username is used exactly 
 ``yourname@production.tacc.utexas.edu``), makes ONE login attempt and reports the result. It never retries:
 repeated failures can lock the account.
 
-    python scripts/remote/winrm_smoke_test.py dynamo03 --dry-run   # show what would be sent
-    python scripts/remote/winrm_smoke_test.py dynamo03             # real attempt
+    python scripts/remote/winrm_smoke_test.py <vm-hostname> --dry-run   # show what would be sent
+    python scripts/remote/winrm_smoke_test.py <vm-hostname>             # real attempt
 
-Requires ``pip install pypsrp``. The password is never printed.
+``<vm-hostname>`` is a full hostname from ``DYNAMO_HOSTS`` in ``.env``. Requires ``pip install pypsrp``. The password is never printed.
 """
 
 from __future__ import annotations
@@ -43,7 +43,7 @@ def port_open(host: str, port: int, timeout: float = 5) -> bool:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("host", help="e.g. dynamo03")
+    parser.add_argument("host", help="full VM hostname (see DYNAMO_HOSTS in .env)")
     parser.add_argument("--env-file", type=Path, default=Path(".env"))
     parser.add_argument("--username", help="override the .env username")
     parser.add_argument("--auth", default="ntlm", choices=["ntlm", "negotiate", "credssp"])

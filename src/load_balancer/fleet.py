@@ -1,4 +1,4 @@
-"""The DYNAMO Windows VM pool: host list and a set of connected sessions that can stage one model package everywhere.
+"""The DYNAMO Windows VM pool: host list (from ``.env``, never the repository) and a set of connected sessions that can stage one model package everywhere.
 
 Sessions are anything with ``run_script``, ``upload`` and ``close`` (see ``winrm``, ``remote`` and ``local``). Logins are
 sequential and single-attempt because every VM shares one domain account that locks after a few failures.
@@ -6,14 +6,26 @@ sequential and single-attempt because every VM shares one domain account that lo
 
 from __future__ import annotations
 
+import os
+import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Mapping
 
 from .tapis import TapisFiles, TapisToken
 
-DYNAMO_HOSTS = ["dynamo"] + [f"dynamo{n:02d}" for n in range(2, 9)]
+def dynamo_hosts(env: Mapping[str, str] | None = None, required: bool = True) -> list[str]:
+    """The DYNAMO VM hostnames: ``DYNAMO_HOSTS`` (full hostnames, comma- or space-separated) from ``env``, else the environment.
+
+    ``env`` is a ``load_env`` result (keys lower-cased). The names are kept out of the repository; the DYNAMO
+    administrator supplies them. With ``required`` (the default) an empty list raises ``ValueError``.
+    """
+    raw = (env or {}).get("dynamo_hosts") or os.environ.get("DYNAMO_HOSTS", "")
+    hosts = [h for h in re.split(r"[\s,]+", raw) if h]
+    if required and not hosts:
+        raise ValueError("No DYNAMO VMs configured: set DYNAMO_HOSTS in .env to their full hostnames, comma-separated")
+    return hosts
 
 
 def short_name(host: str) -> str:

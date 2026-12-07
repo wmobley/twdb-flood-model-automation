@@ -8,7 +8,8 @@ first failure (shared-account lockout protection); the installs then run on all 
     python scripts/remote/deploy_rubric_review.py                             # all eight
     python scripts/remote/deploy_rubric_review.py --ref feat/x --bundle x.bundle   # a ref not pushed yet
 
-Credentials come from the git-ignored .env (``username``/``password``) or a hidden prompt.
+Credentials come from the git-ignored .env (``username``/``password``) or a hidden prompt; the VM hostnames come from
+``DYNAMO_HOSTS`` in the same file.
 """
 
 from __future__ import annotations
@@ -25,7 +26,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "src"))  # use the checkout when the package is not pip-installed
 
-from load_balancer import DYNAMO_HOSTS, Fleet, load_env, short_name  # noqa: E402
+from load_balancer import Fleet, dynamo_hosts, load_env, short_name  # noqa: E402
 
 DEPLOY_DIR = r"rubric-review\deploy"  # under the remote user's home
 MAX_POLL_MISSES = 10  # consecutive failed status checks (e.g. read timeouts on a busy VM) before giving up
@@ -61,14 +62,21 @@ if (Test-Path -LiteralPath $log) {{
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--hosts", nargs="*", help="short or full host names (default: all DYNAMO_HOSTS)")
+    parser.add_argument("--hosts", nargs="*", help="short or full host names (default: every VM in DYNAMO_HOSTS in .env)")
     parser.add_argument("--ref", default="main", help="branch to install (default: main)")
     parser.add_argument("--bundle", type=Path, help="git bundle holding --ref, for a branch that is not pushed")
     parser.add_argument("--poll", type=float, default=30, help="seconds between log checks")
     args = parser.parse_args()
 
-    hosts = DYNAMO_HOSTS if not args.hosts else [h if "." in h else f"{h}" for h in args.hosts]
     env = load_env(REPO / ".env") if (REPO / ".env").exists() else {}
+    try:
+        configured = dynamo_hosts(env, required=not args.hosts)
+    except ValueError as exc:
+        parser.error(str(exc))
+    by_short = {short_name(h): h for h in configured}
+    hosts = [h if "." in h else by_short.get(h, "") for h in args.hosts] if args.hosts else configured
+    if not all(hosts):
+        parser.error("a short host name must match an entry of DYNAMO_HOSTS in .env; otherwise give the full hostname")
     user = env.get("username") or input(r"VM username (e.g. DOMAIN\account): ")
     password = env.get("password") or getpass.getpass(f"{user} password: ")
     lock = threading.Lock()
