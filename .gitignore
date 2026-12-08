@@ -44,14 +44,11 @@ models/**/*.rar
 secrets/
 local-config/
 
-# Restricted project records and raw source footage: kept locally, only metadata pointers are committed
-project/contract/*.pdf
-project/contract/*.docx
+# Raw source footage: kept locally, not committed
 project/deliverables/**/source/
 *.mov
-# RDP quick start: video and PDF failed the 2026-11-04 secrets review (shared account name on screen); do not commit until re-cut and re-reviewed
-project/deliverables/task-1/dynamo-rdp-quick-start/*.mp4
-project/deliverables/task-1/dynamo-rdp-quick-start/*.pdf
+# RDP quick start screenshots show a reviewer's own profile path; only the finished PDF is committed
+project/deliverables/task-1/dynamo-rdp-quick-start/screenshots/
 
 # Editor and shell droppings
 ~$*

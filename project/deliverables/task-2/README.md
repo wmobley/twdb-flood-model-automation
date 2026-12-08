@@ -1,3 +1,3 @@
-# Task 2 deliverables
+# Task 2 deliverables: model execution resources
 
-Store approved model-execution resource and service deliverables here with metadata.
+Nothing has been delivered for Task 2 yet. See the [project status](../../status.md) for the work in progress.

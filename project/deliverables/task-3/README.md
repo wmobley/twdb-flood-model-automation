@@ -1,5 +1,5 @@
-# Task 3 deliverables
+# Task 3 deliverables: automation and workflow development
 
-Store approved automation, extraction, testing, recommendations, and user-guide deliverables here with metadata.
-
-- `2026-11-03-8-vm-rubric-review/` — checklist review of the TWDB test models run across all eight DYNAMO VMs: HTML report and filled checklist workbook (draft).
+- `2026-11-03-8-vm-rubric-review/`: checklist review of the SwissAlpine_2D test model, run across all eight DYNAMO
+  VMs (draft). [The report as a PDF](2026-11-03-8-vm-rubric-review/report.pdf) opens in the browser; the same report
+  as HTML and the filled checklist workbook (`.xlsx`) are in the folder, to download.

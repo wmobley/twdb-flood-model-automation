@@ -10,11 +10,11 @@ contract_tasks:
   - 2
   - 3
 owner: "Will Mobley"
-access: project-review
+access: public
 files:
   - path: "2026-09-11-twdb-contract-2601793064.pdf"
     description: "Contract as first received, 2026-09-11."
   - path: "2026-09-17-twdb-contract-2601793064-update.pdf"
-    description: "Updated contract body received 2026-09-17; 5 pages (Sections I-V, Exhibits referenced)."
-source: "Email attachments saved to ~/Downloads; original filenames Contract_2601793064_UT Austin_FloodModelProcess*.pdf"
-notes: "Exhibit A (Statement of Work), B (budgets), C (deliverables) and D (reimbursement) define the three contract tasks mapped in ../plan.md. The PDFs are git-ignored (see .gitignore) and kept only in local clones; this metadata file is the committed pointer."
+    description: "Updated contract received 2026-09-17; 15 pages: the contract body (Sections I-IX, pages 1-5) and Exhibits A-D."
+source: "Email attachments; original filenames Contract_2601793064_UT Austin_FloodModelProcess*.pdf"
+notes: "Exhibit A (Statement of Work), B (budgets), C (deliverables) and D (reimbursement) define the three contract tasks tracked in ../status.md. Approved as public and committed 2026-12-08; before then the PDFs were git-ignored and only this file was committed."

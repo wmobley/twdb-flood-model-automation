@@ -5,18 +5,20 @@ date: 2026-11-04
 status: draft
 owner: "Will Mobley"
 reviewers: []
-access: project-review
+access: public
 files:
   - path: "dynamo-windows-rdp-quick-start.pdf"
-    description: "One-page quick start: open Remote Desktop Connection, enter the assigned hostname, sign in, disconnect safely."
+    description: "Quick start. Page 1: open Remote Desktop Connection, enter the assigned hostname, sign in, disconnect safely. Pages 2-4 (added 2026-12-02): run the rubric review from the desktop shortcut, with six screenshots taken in a reviewer's RDP session on dynamo05."
   - path: "dynamo-windows-rdp-quick-start.mp4"
     description: "Revised 21-second captioned walkthrough (the final cut); the script planned 75-90 seconds with narration, which this cut does not have."
   - path: "dynamo-rdp-recording-script.md"
     description: "Shot list and narration the video follows."
   - path: "build_quick_start_pdf.py"
-    description: "Regenerates the PDF (needs reportlab)."
+    description: "Regenerates the PDF (needs reportlab and pillow); crops, callouts and redactions for the screenshots are set in the script."
+  - path: "screenshots/"
+    description: "Six screenshots used on pages 2-4 (desktop, models folder, notebook, results folder, report), captured 2026-12-02 on dynamo05. Git-ignored; they show the reviewer's own profile path (C:\\Users\\wmobley)."
   - path: "secrets-review-2026-11-04.md"
     description: "Frame-by-frame secrets review of the video, PDF, and script; lists what must change before release."
 source: "source/ holds the raw screen recording and the first cut; git-ignored because of size and because they are working footage."
-secrets_review: "secrets-review-2026-11-04.md: NOT cleared. Shared account name visible in video and PDF; masked password length visible; credential-provider banner on the login screen."
-notes: "The .mp4 and .pdf are git-ignored until they pass a secrets re-review (see .gitignore). Username format confirmed by users 2026-12-01: <account>@production.tacc.utexas.edu (PDF updated). Before release: fix the secrets-review items, confirm MFA behavior with the DYNAMO administrator, then re-review the new cut."
+secrets_review: "secrets-review-2026-11-04.md found the shared account name and its masked password length in the video. That account was deleted (reported 2026-12-08), so the owner approved publishing the PDF and video as they are on 2026-12-08. Still visible: the credential-provider banner on the video's login screen, and one full example VM hostname in both files."
+notes: "Pages 2-4 were checked against the secrets review on 2026-12-02: the shared account name appears only in two notebook comments, which the build script paints over; the connect cell is not shown. The screenshots show an individual reviewer's profile name, which TWDB should accept or have blurred before release. The PDF and video were committed 2026-12-08. Username format confirmed by users 2026-12-01: <account>@production.tacc.utexas.edu (PDF updated). Still open: confirm MFA behavior with the DYNAMO administrator."

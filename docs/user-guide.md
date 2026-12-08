@@ -1,22 +1,13 @@
 # User guide
 
-## Finding the main pieces
-
-- Start with `models/` for model inputs (private submissions stay out of the repo).
-- Use `src/load_balancer/` for VM sessions, the PowerShell compute scripts, and the fleet pool.
-- Use `src/rubric_review/` for the checklist tests, the work queue, and the report and workbook writers.
-- Use `notebooks/` for reviewer-facing analysis; `notebooks/rubric-fppg-deliverables-review.ipynb` runs the checklist over the DYNAMO VMs.
-- Use `deconstructed-notebooks/` to inspect or document one processing step.
-- Use `configs/` for run configuration, the Windows software catalog, and the TWDB checklist templates (`configs/rubrics/`).
-- Use `run-outputs/` as scratch for runs; it is git-ignored. Copy accepted results into `project/deliverables/<task>/` with a `metadata.yaml`.
-- Use `project/` for the plan, contract pointer, presentations, meetings, decisions, deliverables, and archive.
-
-Do not commit credentials or restricted model archives. Record the approved external source in project metadata when a file cannot be stored in GitHub.
+This guide is for reviewers who run the model review, and for the administrators who install it. For an overview
+of the repository and links to the project records, start at the [README](../README.md); for what each check does,
+see [what the review checks](what-the-review-checks.md).
 
 ## Running the rubric review on a DYNAMO VM
 
 Every DYNAMO VM has the review notebook installed for all users. You need your own VM account, signed in through
-Remote Desktop with two-factor login, as in the Windows RDP quick start under `project/deliverables/task-1/`.
+Remote Desktop with two-factor login, as in the [Windows RDP quick start](../project/deliverables/task-1/dynamo-rdp-quick-start/dynamo-windows-rdp-quick-start.pdf).
 
 1. Double-click **TWDB Rubric Review** on the desktop: the blue checklist icon, placed in the top-right corner each
    time you sign in. JupyterLab opens your own copy of the notebook from
