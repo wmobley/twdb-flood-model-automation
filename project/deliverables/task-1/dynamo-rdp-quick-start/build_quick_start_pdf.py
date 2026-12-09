@@ -14,7 +14,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 from reportlab.lib.colors import HexColor
-from reportlab.lib.utils import ImageReader, simpleSplit
+from reportlab.lib.utils import ImageReader
+from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen import canvas
 
 HERE = Path(__file__).parent
@@ -37,13 +38,53 @@ def header(kicker, title, subtitle):
     y = 638
 
 
+def _words(body):
+    """Words of body as lists of (text, bold) pieces; text between ** markers is bold, and a piece that touches
+    the one before it (no space between) stays in the same word, so "**Connect**." keeps its full stop."""
+    words, glue = [], False
+    for i, part in enumerate(body.split("**")):
+        bold = i % 2 == 1
+        for j, text in enumerate(part.split()):
+            if j == 0 and glue and words and not part[0].isspace():
+                words[-1].append((text, bold))
+            else:
+                words.append([(text, bold)])
+        glue = bool(part) and not part[-1].isspace()
+    return words
+
+
+def _width(word, size):
+    return sum(stringWidth(t, "Helvetica-Bold" if b else "Helvetica", size) for t, b in word)
+
+
+def _wrap(body, size, width):
+    """Split body into lines of words (see _words) that fit `width`."""
+    lines, line, used = [], [], 0.0
+    space = stringWidth(" ", "Helvetica", size)
+    for word in _words(body):
+        w = _width(word, size)
+        if line and used + space + w > width:
+            lines.append(line); line, used = [], 0.0
+        used += (space if line else 0) + w
+        line.append(word)
+    return lines + [line] if line else lines
+
+
 def block(title, body, width=524, x=42, size=10.5):
     global y
     c.setFillColor(NAVY); c.setFont("Helvetica-Bold", 12)
     c.drawString(x, y, title); y -= 19
-    c.setFillColor(BODY); c.setFont("Helvetica", size)
-    for line in simpleSplit(body, "Helvetica", size, width):
-        c.drawString(x, y, line); y -= size + 4.5
+    c.setFillColor(BODY)
+    space = stringWidth(" ", "Helvetica", size)
+    for line in _wrap(body, size, width):
+        cx = x
+        for word in line:
+            for text, b in word:
+                font = "Helvetica-Bold" if b else "Helvetica"
+                c.setFont(font, size); c.drawString(cx, y, text)
+                cx += stringWidth(text, font, size)
+            cx += space
+        y -= size + 4.5
     y -= 15
 
 
@@ -107,7 +148,7 @@ def step(title, body, images, wide=False):
     """One numbered step. Side by side: text left, screenshots right. Wide: text, then full-width screenshots."""
     global y
     width = 524 if wide else 280
-    text_lines = len(simpleSplit(body, "Helvetica", 9.5, 524 if wide else 230))
+    text_lines = len(_wrap(body, 9.5, 524 if wide else 230))
     needed = _height(images, width) + (19 + text_lines * 14 if wide else 0)
     if y - needed < 74:  # continue on a new page rather than run into the footer
         new_page()
@@ -133,12 +174,14 @@ header("DYNAMO  /  QUICK START", "Connect from Windows", "Direct access using Re
 block('Before you begin', 'Have your assigned VM hostname and Windows login details ready. Your username is your account name followed by @production.tacc.utexas.edu, for example yourname@production.tacc.utexas.edu. This guide uses direct RDP; no VPN, gateway, or SSH tunnel step is included.')
 block('1  Open Remote Desktop Connection', 'On your Windows computer, press Windows + R, type mstsc, and press Enter.')
 block('2  Enter your assigned VM', 'In Computer, enter the full hostname, then select Connect.'
-      + (f' Example: {EXAMPLE_HOST}.' if EXAMPLE_HOST else '') + ' Use the VM assigned to you.')
-block('3  Sign in', 'In the username field, enter your account name followed by @production.tacc.utexas.edu (for example yourname@production.tacc.utexas.edu), then your password. The @production.tacc.utexas.edu suffix is required; a bare username is rejected. If Windows shows the wrong account, select More choices, then Use a different account. Complete the two-factor prompt if one appears.')
+      + (f' Example: {EXAMPLE_HOST}.' if EXAMPLE_HOST else '') + ' Use the VM assigned to you. If Windows asks '
+      '"Do you trust this remote connection?", check that Remote computer shows your assigned hostname, then '
+      'select **Connect**. Leave "Don\'t ask me again" unticked so the check happens each time.')
+block('3  Sign in', 'In the username field, enter your account name followed by @production.tacc.utexas.edu (for example yourname@production.tacc.utexas.edu), then your password. The @production.tacc.utexas.edu suffix is required; a bare username is rejected. If Windows shows the wrong account, select **More choices**, then **Use a different account**. Complete the two-factor prompt if one appears.')
 block('4  Check the destination', 'If a certificate warning appears, check the hostname and confirm the expected certificate with your administrator before continuing. Once connected, verify that you reached the assigned VM.')
 block('5  Finish your session', 'Save your work. Closing the RDP window disconnects the session and can leave applications running. Sign out from the remote Start menu only when your work is finished; signing out closes your applications. Do not shut down or restart a shared VM.')
 block('Connection trouble?', 'Recheck the assigned hostname and internet connection. For a rejected login, confirm the username ends in @production.tacc.utexas.edu; avoid repeated password guesses. Report the VM hostname and exact error message, without sending your password.')
-footer('Verified 4 Nov 2026, username format updated 1 Dec 2026 | Windows Remote Desktop Connection to a Dynamo VM')
+footer('Verified 4 Nov 2026, updated 9 Dec 2026 | Windows Remote Desktop Connection to a Dynamo VM')
 c.linkURL('https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/mstsc', (42, 30, 570, 43))
 c.drawString(42, 34, 'Reference: Microsoft Learn - mstsc (Remote Desktop Connection)')
 c.showPage()
