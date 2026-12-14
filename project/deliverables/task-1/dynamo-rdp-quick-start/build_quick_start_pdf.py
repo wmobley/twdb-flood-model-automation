@@ -12,7 +12,7 @@ RDP session on dynamo05 on 2 Dec 2026. A missing screenshot is drawn as a labell
 import os
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 from reportlab.lib.colors import HexColor
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase.pdfmetrics import stringWidth
@@ -93,9 +93,9 @@ def footer(text):
     c.setFillColor(MUTED); c.setFont("Helvetica", 8); c.drawString(42, 49, text)
 
 
-def _image(name, crop, redact=()):
+def _image(name, crop, redact=(), blur=()):
     """screenshots/<name>.png cropped to `crop` (pixels l, t, r, b), with `redact` boxes (pixels) painted over in
-    the colour just left of each box. None when the screenshot is missing."""
+    the colour just left of each box, and `blur` boxes blurred past reading. None when the screenshot is missing."""
     file = SHOTS / f"{name}.png"
     if not file.exists():
         return None
@@ -103,13 +103,15 @@ def _image(name, crop, redact=()):
     draw = ImageDraw.Draw(img)
     for l, t, r, b in redact:
         draw.rectangle([l, t, r, b], fill=img.getpixel((max(l - 4, 0), (t + b) // 2)))
+    for box in blur:
+        img.paste(img.crop(box).filter(ImageFilter.GaussianBlur(radius=(box[3] - box[1]) // 2)), box[:2])
     return img.crop(crop)
 
 
-def shot(name, crop, x, top, width, marks=(), redact=()):
+def shot(name, crop, x, top, width, marks=(), redact=(), blur=()):
     """Draw a screenshot crop with its top-left at (x, top); `marks` are callout boxes in pixels of the full
     screenshot. Returns the drawn height."""
-    part = _image(name, crop, redact)
+    part = _image(name, crop, redact, blur)
     l, t = crop[0], crop[1]
     if part is not None:
         height = width * part.height / part.width
@@ -156,7 +158,8 @@ def step(title, body, images, wide=False):
         block(title, body, size=9.5)
         top = y + 8
         for img in images:
-            top -= shot(img["name"], img["crop"], 42, top, width, img.get("marks", ()), img.get("redact", ())) + 8
+            top -= shot(img["name"], img["crop"], 42, top, width, img.get("marks", ()), img.get("redact", ()),
+                        img.get("blur", ())) + 8
         y = top - 18
         return
     top = y + 12
@@ -165,7 +168,8 @@ def step(title, body, images, wide=False):
     text_h = text_top - y
     img_top = top
     for img in images:
-        img_top -= shot(img["name"], img["crop"], 290, img_top, width, img.get("marks", ()), img.get("redact", ())) + 8
+        img_top -= shot(img["name"], img["crop"], 290, img_top, width, img.get("marks", ()), img.get("redact", ()),
+                        img.get("blur", ())) + 8
     y = min(y, img_top) - 14
 
 
@@ -187,7 +191,8 @@ c.drawString(42, 34, 'Reference: Microsoft Learn - mstsc (Remote Desktop Connect
 c.showPage()
 
 # Page 2: run the rubric review. Crops and callouts are pixel boxes in each screenshot (left, top, right, bottom).
-# The notebook's comments that name the shared automation account are painted over (secrets review item 1).
+# The notebook's comments that name the shared automation account are painted over (secrets review item 1), and
+# the reviewer's Windows profile name in folder paths is blurred (recheck of 2026-12-14).
 header("DYNAMO  /  QUICK START", "Run the rubric review", "Check a model submission against the FPPG checklist, on the VM")
 step("1  Open the shortcut",
      "After you sign in, TWDB Rubric Review (the blue checklist icon) is in the top-right corner of the desktop. "
@@ -198,7 +203,8 @@ step("2  Put the zip in your models folder",
      "Download the submission zip from SharePoint inside the Remote Desktop session, or copy it from your computer, "
      "into C:\\Users\\<you>\\twdb-review\\models. Keep only one zip there. A zip on your own computer is not "
      "visible to the VM.",
-     [dict(name="02-inbox", crop=(308, 273, 1433, 907), marks=[(420, 336, 880, 360), (486, 402, 1084, 421)])])
+     [dict(name="02-inbox", crop=(308, 273, 1433, 907), marks=[(420, 336, 880, 360), (486, 402, 1084, 421)],
+           blur=[(661, 337, 720, 361)])])
 step("3  Check section 1, then run all cells",
      "Leave LOCAL_MODELS_ZIP = None to use the zip in the models folder. Set EXPECTED_EVENTS to the Scope of Work "
      "events, or leave [] to review the events yourself. MODE is already \"local\". Then choose Run > Run All Cells.",
@@ -208,17 +214,17 @@ step("4  Let it run",
      "Section 3 prints the zip it found and the files extracted. Section 4 then computes every plan in turn, with "
      "a progress table that updates every 30 seconds. A large 2D plan takes 10 to 25 minutes; a six-plan submission "
      "about 75. Closing the Remote Desktop window keeps the review running; signing out stops it. One review per VM.",
-     [dict(name="03-notebook", crop=(370, 3462, 1250, 3530)),
+     [dict(name="03-notebook", crop=(370, 3462, 1250, 3530), blur=[(630, 3469, 692, 3491), (673, 3503, 735, 3525)]),
       dict(name="03-notebook", crop=(370, 4035, 1250, 4290))], wide=True)
 step("5  Open the results",
      "The report (report.html) and the filled checklist workbook (..._REVIEWED.xlsx) are in your twdb-review "
      "folder, under run-outputs \\ rubric-review \\ <date>-<vm>. Double-click report.html to open it.",
-     [dict(name="04-results", crop=(308, 273, 1433, 907), marks=[(486, 423, 1084, 462)])])
+     [dict(name="04-results", crop=(308, 273, 1433, 907), marks=[(486, 423, 1084, 462)], blur=[(450, 337, 509, 361)])])
 step("6  Read the report",
      "Each plan gets the three checklist tests. Pass and Fail are automated findings, with the evidence beside them "
      "(here, the HEC-RAS mesh error behind 1%_Alt1). Reviewer marks an item for you to decide; in the workbook it is "
      "a blank Included cell with a comment.",
-     [dict(name="05-report", crop=(196, 0, 1204, 805))])
+     [dict(name="05-report", crop=(196, 0, 1204, 805), blur=[(402, 215, 470, 243), (279, 503, 340, 525)])])
 block("Something wrong?",
       "\"Put exactly one submission zip in ...\" means the models folder is empty or holds several zips. A newer "
       "notebook version replaces yours on the next launch; your old copy stays as "
